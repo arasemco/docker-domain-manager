@@ -1,27 +1,22 @@
-# Use an official Python runtime as a parent image
-FROM python:3.11-slim
+FROM python:3.13-alpine
 
-# Update and upgrade the base image
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
-    build-essential \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt /tmp/requirements.txt
+RUN apk update && \
+    apk --no-cache upgrade && \
+    pip install --upgrade pip && \
+    pip install -r /tmp/requirements.txt
 
-# Set the working directory inside the container
-WORKDIR /usr/local/domain_manager
+ARG UID=1000
+ARG GID=${UID}
 
-# Copy the entire project into the container at /usr/local/domain_manager
-COPY . .
+RUN addgroup -g ${GID} dnm && \
+    adduser -u ${UID} -G dnm -h /home/dnm -D dnm
 
-# Set the PYTHONPATH environment variable to include /usr/local/domain_manager/src
-ENV PYTHONPATH="/usr/local/domain_manager/src"
+USER dnm
+WORKDIR /opt/domain_manager
+COPY --chown="dnm:dnm" . .
 
-# Install the required Python packages using setup.py
-RUN pip install --upgrade pip
-RUN pip install .
-
-# Set environment variables
 ENV PYTHONUNBUFFERED 1
+ENV PYTHONPATH="/opt/domain_manager/src:${PYTHONPATH}"
 
-# Run the main entry point defined in setup.py
-CMD ["domain-manager"]
+CMD ["python", "src/main.py"]

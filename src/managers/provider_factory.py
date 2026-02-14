@@ -1,7 +1,8 @@
-from typing import Dict, Type
+from typing import Dict, Tuple
 
-from src.config.environment import EnvironmentManager
+from src.config import environment
 from src.providers import SubdomainProvider
+from src.utils.logger import logger
 
 
 class ProviderFactory:
@@ -20,6 +21,14 @@ class ProviderFactory:
         if not provider_cls:
             raise ValueError(f"Provider '{name}' is not registered.")
 
-        keys = EnvironmentManager.get_provider_keys(provider_cls)
-        domain_details = EnvironmentManager.get_provider_details(provider_cls)
-        return provider_cls(**keys, **domain_details)
+        keys = environment.get_provider_keys(provider_cls)
+        domain_details = environment.get_provider_details(provider_cls)
+
+        logger.debug(f"Initializing {name} Provider with domain")
+        provider = provider_cls(**keys, **domain_details)
+        logger.info(f"{name} Provider initialized")
+        return provider
+
+    @classmethod
+    def list(cls) -> Tuple[str, ...]:
+        return tuple(sorted(cls._providers.keys()))

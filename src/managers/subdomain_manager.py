@@ -5,9 +5,7 @@ from src.providers.abstract import SubdomainProvider
 
 class SubdomainManager:
     def __init__(self, provider: SubdomainProvider):
-        logger.debug(f"Initializing SubdomainManager with provider: {provider.__class__.__name__}")
         self.provider = provider
-        logger.info(f"SubdomainManager initialized with provider: {provider.__class__.__name__}")
 
     def add_subdomain(self, full_domain: str):
         logger.debug(f"Attempting to add subdomain for full domain: {full_domain}")

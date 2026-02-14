@@ -1,87 +1,180 @@
-## Domain Manager
+```markdown
+# Domain Manager
 
-### Overview
+Automatically manage DNS subdomains based on Docker container events.
 
-The Domain Manager is a Python-based system designed to automatically manage subdomains via multiple DNS providers, such as OVH and Cloudflare. The project listens to container events and adds or removes subdomains accordingly, based on specific labels attached to the container.
+## Overview
 
-### Features
+Domain Manager listens to Docker container events (create/destroy) and automatically adds or removes CNAME records for
+configured domains. Supports multiple DNS providers including OVH and Cloudflare.
 
-- **Supports Multiple DNS Providers**: Compatible with OVH and Cloudflare, providing flexibility for managing subdomains.
-- **Automatic Subdomain Management**: Automatically adds or removes subdomains based on container events, making management easy and efficient.
-- **Environment-based Configuration**: Easily manage provider credentials, domain details, and container configuration using environment variables.
+## Features
 
-### Installation
+- **Automatic DNS Management**: Creates/deletes subdomain records when containers start/stop
+- **Multiple Provider Support**: OVH and Cloudflare (easily extensible)
+- **Docker Integration**: Listens to container events via Docker socket
+- **Secret Management**: Supports Docker secrets and environment variables
+- **Label-based Configuration**: Enable per-container via simple labels
 
-1. Clone the repository:
+## Quick Start
 
-   ```bash
-   git clone https://github.com/arasemco/DomainManager.git
-   cd domain-manager
-   ```
+### Prerequisites
 
-2. Install the required dependencies:
+- Docker
+- Python 3.13+ (for local development)
+- DNS provider account (OVH or Cloudflare)
 
-   ```bash
-   pip install .
-   ```
+### Environment Setup
 
-3. Create an `.env` file at the project root to configure environment variables:
+Create a `.env` file:
 
-   ```env
-   DNM_PROVIDER=OVH  # Available options: OVH, CLOUDFLARE
-   DNM_OVH_APPLICATION_KEY=<your_ovh_application_key>
-   DNM_OVH_APPLICATION_SECRET=<your_ovh_application_secret>
-   DNM_OVH_CONSUMER_KEY=<your_ovh_consumer_key>
-   DNM_CLOUDFLARE_API_TOKEN=<your_cloudflare_api_token>
-   DNM_DOMAIN_NAME=<your_domain_name>
-   DNM_TARGET=<your_target>
-   DNM_DOCKER_BASE_URL=unix://var/run/docker.sock
-   ```
+```env
+# Provider selection (OVH or CLOUDFLARE)
+DNM_PROVIDER=CLOUDFLARE
 
-### Usage
+# Domain configuration
+DNM_DOMAIN_NAME=example.com
+DNM_TARGET=proxy.example.com
 
-1. Ensure that Docker is running.
+# Cloudflare (if using CLOUDFLARE)
+DNM_CLOUDFLARE_API_TOKEN=your_api_token
 
-2. Start the Domain Manager by running the main Python script:
+# OVH (if using OVH)
+DNM_OVH_APPLICATION_KEY=your_key
+DNM_OVH_APPLICATION_SECRET=your_secret
+DNM_OVH_CONSUMER_KEY=your_consumer_key
 
-   ```bash
-   python main.py
-   ```
+# Docker (optional, defaults to unix socket)
+DNM_DOCKER_BASE_URL=unix://var/run/docker.sock
+```
 
-   The system will listen to container events and automatically add or remove subdomains based on container labels when they are created (create event) or removed (destroy event).
+### Run with Docker Compose
 
-3. Alternatively, you can use Docker Compose to run the Domain Manager:
+```yaml
+services:
+  domain-manager:
+    build: .
+    environment:
+      DNM_PROVIDER: ${DNM_PROVIDER}
+      DNM_DOMAIN_NAME: ${DNM_DOMAIN_NAME}
+      DNM_TARGET: ${DNM_TARGET}
+      DNM_CLOUDFLARE_API_TOKEN_FILE: /run/secrets/cf_token
+    secrets:
+      - cf_token
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
-   ```bash
-   docker compose up --build
-   ```
+secrets:
+  cf_token:
+    environment: DNM_CLOUDFLARE_API_TOKEN
+```
 
-### Event Labels
+### Run Locally
 
-To manage subdomains via Docker containers, include the following label on your container. If you are using Traefik, it will utilize this label, otherwise add the label to create a subdomain for your Apache/Nginx/etc:
+```bash
+# Install
+pip install -r requirements.txt
 
-- `traefik.http.routers.web.rule`: Specifies the hostname rule for Traefik. The format should be ``Host(`subdomain.domain.com`)``.
+# Start
+python src/main.py
+```
 
-Supported actions:
+## Container Labels
 
-- **create**: Add a subdomain for the container.
-- **destroy**: Remove the subdomain.
-- **future**: The start action will verify if the subdomain exists, and if not, it will add it.
+Enable DNS management for any container by adding labels:
 
-### Extending Providers
+```yaml
+labels:
+  dnm.enabled: true
+  dnm.fqdn: app.example.com
+```
 
-You can add new DNS providers by creating a new class in `src.providers` package that extends `SubdomainProvider` and implements the required abstract methods, along with a few tests to ensure functionality.
+The service will:
 
-### License
+- Create `app.example.com` CNAME → `proxy.example.com` on container creation
+- Delete the record on container destruction
 
-This project is open-source.
+## Architecture
 
-### Contributing
+```
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
+│  Docker Events  │────▶│  Event Handler   │────▶│ SubdomainManager│
+└─────────────────┘     └──────────────────┘     └─────────────────┘
+                                                          │
+                                                          ▼
+                                              ┌─────────────────────┐
+                                              │   DNS Provider      │
+                                              │ (OVH / Cloudflare)  │
+                                              └─────────────────────┘
+```
 
-Contributions are welcome! Feel free to open issues or submit pull requests to enhance the Domain Manager.
+## Adding a New Provider
 
-### Contact
+1. Create new provider class in `src/providers/`
+2. Extend `SubdomainProvider` and implement required methods
+3. Provider auto-registers via `__init_subclass__`
+
+```python
+from src.providers.abstract import SubdomainProvider
+
+
+class NewProvider(SubdomainProvider):
+    keys = ('api_key',)  # Required env vars
+
+    def authenticate(self):
+
+    # Implement authentication
+
+    def add_subdomain(self, subdomain: str):
+
+    # Create DNS record
+
+    def remove_subdomain(self, subdomain: str):
+
+    # Delete DNS record
+
+    def check_subdomain(self, subdomain: str) -> bool:
+# Check if record exists
+```
+
+## Configuration Reference
+
+| Variable                     | Description                            | Required       |
+|------------------------------|----------------------------------------|----------------|
+| `DNM_PROVIDER`               | Provider name (OVH/CLOUDFLARE)         | Yes            |
+| `DNM_DOMAIN_NAME`            | Base domain (e.g., example.com)        | Yes            |
+| `DNM_TARGET`                 | CNAME target (e.g., proxy.example.com) | Yes            |
+| `DNM_DOCKER_BASE_URL`        | Docker socket URL                      | No             |
+| `DNM_OVH_APPLICATION_KEY`    | OVH API key                            | For OVH        |
+| `DNM_OVH_APPLICATION_SECRET` | OVH secret                             | For OVH        |
+| `DNM_OVH_CONSUMER_KEY`       | OVH consumer key                       | For OVH        |
+| `DNM_CLOUDFLARE_API_TOKEN`   | Cloudflare token                       | For Cloudflare |
+
+All variables support `_FILE` suffix for Docker secrets (e.g., `DNM_CLOUDFLARE_API_TOKEN_FILE`).
+
+## Development
+
+```bash
+# Clone
+git clone https://github.com/arasemco/DomainManager.git
+
+# Install dev dependencies
+pip install -r requirements.txt
+
+# Run tests
+pytest
+
+# Set debug logging
+export LOG_LEVEL=DEBUG
+```
+
+## License
+
+Open source
+
+## Contact
 
 **Author**: Aram SEMO  
-**Email**: [aram.semo@asemo.pro](mailto:aram.semo@asemo.pro)  
-**Helper**: OpenAI ChatGPT
+**Email**: aram.semo@asemo.pro
+
+```

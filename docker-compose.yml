@@ -1,11 +1,58 @@
+secrets:
+  ## OVH Provider
+  &ovh_akey DNM_OVH_APPLICATION_KEY:
+    environment: *ovh_akey
+  &ovh_asecret DNM_OVH_APPLICATION_SECRET:
+    environment: *ovh_asecret
+  &ovh_ckey DNM_OVH_CONSUMER_KEY:
+    environment: *ovh_ckey
+
+  ## CloudFlare Provider
+  &cf_token DNM_CLOUDFLARE_API_TOKEN:
+    environment: *cf_token
+
+
 services:
-  domain_manager:
+  dnm:
+    image: domain_name_manager:latest
     build: .
+    hostname: &name dmn.${DNM_DOMAIN_NAME}.local
+    container_name: *name
     restart: always
-    env_file:
-      - .env
+
+    secrets:
+      - *ovh_akey
+      - *ovh_asecret
+      - *ovh_ckey
+
+      - *cf_token
+
     environment:
-      PYTHONUNBUFFERED: "1"
+      ## Docker
+      DNM_DOCKER_BASE_URL: ${DNM_DOCKER_BASE_URL}
+
+      ## Domain Zone
+      DNM_PROVIDER: ${DNM_PROVIDER}
+      DNM_DOMAIN_NAME: ${DNM_DOMAIN_NAME}
+      DNM_TARGET: ${DNM_TARGET}
+
+      ## OVH Provider
+      DNM_OVH_APPLICATION_KEY_FILE: *ovh_akey
+      DNM_OVH_APPLICATION_SECRET_FILE: *ovh_asecret
+      DNM_OVH_CONSUMER_KEY_FILE: *ovh_ckey
+
+      ## CloudFlare Provider
+      DNM_CLOUDFLARE_API_TOKEN_FILE: *cf_token
+
+    group_add:
+      - 48    # Host Docker GID (most match /var/run/docker.sock GID)
+
     volumes:
-      #- ./src:/usr/src/app:ro
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+
+  example_service:
+    image: httpd
+    labels:
+      dnm.enabled: true
+      dnm.fqdn: dnm.${DNM_DOMAIN_NAME}

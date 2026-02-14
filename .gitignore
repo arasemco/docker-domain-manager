@@ -1,6 +1,10 @@
+/shelf/
+/workspace.xml
 .venv
 .idea
 .env
 /domain_manager.egg-info/
 /build/
 *.log
+__pycache__
+.pytest_cache

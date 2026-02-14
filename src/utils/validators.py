@@ -8,31 +8,31 @@ from src.utils.logger import logger
 
 def validate_domain(name: AnyStr):
     logger.debug(f"Validating domain name: {name}")
-    if not validators.domain(name):
+    name_str = str(name).rstrip('.')
+    if not validators.domain(name_str):
         logger.error(f"Invalid domain name: {name}")
         raise InvalidDomainException(f"The domain name '{name}' is not valid.")
     logger.info(f"Domain name '{name}' is valid.")
-    return name
+    return name_str
 
 
 def extract_subdomain(full_domain: AnyStr, base_domain: AnyStr) -> Optional[AnyStr]:
     logger.debug(f"Extracting subdomain from full_domain: {full_domain}, base_domain: {base_domain}")
-    if not validators.hostname(full_domain) or not validators.domain(base_domain):
-        logger.error(f"Invalid hostname in full_domain: {full_domain} or base_domain: {base_domain}")
+
+    full = str(full_domain).rstrip('.').lower()
+    base = str(base_domain).rstrip('.').lower()
+
+    if not validators.domain(base):
+        logger.error(f"Invalid base domain: {base_domain}")
         return None
 
-    full_domain_parts = full_domain.split('.')
-    base_domain_parts = base_domain.split('.')
+    if not full.endswith(f".{base}") and full != base:
+        logger.debug(f"Full domain '{full}' is not a subdomain of '{base}'")
+        return None
 
-    if full_domain_parts[-len(base_domain_parts):] == base_domain_parts:
-        subdomain_parts = full_domain_parts[:-len(base_domain_parts)]
-        subdomain = '.'.join(subdomain_parts) if subdomain_parts else None
-        logger.info(f"Extracted subdomain: {subdomain}")
-        return subdomain
+    if full == base:
+        return None
 
-    elif len(full_domain_parts) == 1:
-        logger.info(f"Full domain is a single part: {full_domain}")
-        return full_domain
-
-    logger.debug(f"No subdomain extracted from full_domain: {full_domain}")
-    return None
+    subdomain = full[:-len(base) - 1]
+    logger.info(f"Extracted subdomain: {subdomain}")
+    return subdomain
