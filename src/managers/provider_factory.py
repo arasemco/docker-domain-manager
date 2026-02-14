@@ -1,8 +1,8 @@
 from typing import Dict, Tuple
 
-from src.config import environment
-from src.providers import SubdomainProvider
-from src.utils.logger import logger
+from ..config import environment
+from ..providers.abstract import SubdomainProvider
+from ..utils.logger import logger
 
 
 class ProviderFactory:

@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 from typing import Dict, Type, Tuple
 
-from src.utils.logger import logger
-from src.utils.validators import validate_domain
+from ..utils.logger import logger
+from ..utils.validators import validate_domain
 
 
 class APIBaseProvider:
@@ -15,6 +15,8 @@ class APIBaseProvider:
         super().__init_subclass__(*args, **kwargs)
         cls.name = cls.__name__.replace('Provider', '')
         logger.debug(f"Registering provider class: {cls.name}")
+        if cls in (APIBaseProvider, SubdomainProvider):
+            return
         APIBaseProvider._providers[cls.name.upper()] = cls
 
     def __init__(self, domain_name: str, target: str):

@@ -2,7 +2,7 @@ import ovh
 import requests
 import functools
 
-from src.utils.logger import logger
+from .logger import logger
 
 
 def handle_api_errors(func):

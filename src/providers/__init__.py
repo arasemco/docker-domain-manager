@@ -1,6 +1,5 @@
-from src.providers.abstract import SubdomainProvider
-from src.providers.cloudflare_provider import CloudflareProvider
-from src.providers.ovh_provider import OVHProvider
+from .cloudflare_provider import CloudflareProvider
+from .ovh_provider import OVHProvider
 
 
-__all__ = [SubdomainProvider, CloudflareProvider, OVHProvider]
+__all__ = [CloudflareProvider, OVHProvider]

@@ -1,8 +1,8 @@
 import requests
 
-from src.exceptions.custom_exceptions import AuthenticationFailedException
-from src.utils.logger import logger
-from src.providers.abstract import SubdomainProvider
+from ..exceptions.provider import AuthenticationFailedException
+from ..utils.logger import logger
+from ..providers.abstract import SubdomainProvider
 
 
 class CloudflareProvider(SubdomainProvider):

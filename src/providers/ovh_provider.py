@@ -4,9 +4,9 @@ import random
 import ovh
 from requests import Response
 
-from src.exceptions.custom_exceptions import AuthenticationFailedException
-from src.utils.logger import logger
-from src.providers.abstract import SubdomainProvider
+from ..exceptions.provider import AuthenticationFailedException
+from ..utils.logger import logger
+from ..providers.abstract import SubdomainProvider
 
 
 class OVHProvider(SubdomainProvider):

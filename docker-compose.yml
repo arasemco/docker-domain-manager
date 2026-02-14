@@ -56,3 +56,5 @@ services:
     labels:
       dnm.enabled: true
       dnm.fqdn: dnm.${DNM_DOMAIN_NAME}
+    profiles:
+      - example

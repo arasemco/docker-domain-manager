@@ -53,11 +53,11 @@ def _get_variables(
     result = {}
     for var in variables:
         env_key = f"{prefix}_{var}".upper()
-        result[var] = _get_variable_value(env_key)
+        value = result[var] = _get_variable_value(env_key)
 
         lower_key = env_key.lower()
-        if any(magic in lower_key for magic in ("api", "key", "secret", "token")):
-            logger.debug(f"Fetched {env_key} = {'*' * len(str(result[var]))}")
+        if value is not None and any(magic in lower_key for magic in ("api", "key", "secret", "token")):
+            logger.debug(f"Fetched {env_key} = {'*' * len(value)}")
         else:
             logger.debug(f"Fetched {env_key} = {result[var]}")
 
@@ -79,9 +79,8 @@ def _get_variables(
 
 def get_provider_keys(provider: Type[SubdomainProvider]) -> Dict[str, str]:
     provider_prefix = provider.__name__.replace("Provider", "").upper()
-    prefix = f"{PROJECT_PREFIX}_{provider_prefix}"
     return _get_variables(
-        prefix=prefix,
+        prefix=f"{PROJECT_PREFIX}_{provider_prefix}",
         variables=provider.keys,
         message=f"API keys for provider '{provider.name}'"
     )

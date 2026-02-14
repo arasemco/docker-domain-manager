@@ -2,8 +2,8 @@ from typing import Optional, AnyStr
 
 import validators
 
-from src.exceptions.custom_exceptions import InvalidDomainException
-from src.utils.logger import logger
+from ..exceptions.domain import InvalidDomainException
+from .logger import logger
 
 
 def validate_domain(name: AnyStr):

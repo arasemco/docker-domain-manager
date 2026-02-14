@@ -1,5 +1,5 @@
-from src.managers.provider_factory import ProviderFactory
-from src.managers.subdomain_manager import SubdomainManager
+from .provider_factory import ProviderFactory
+from .subdomain_manager import SubdomainManager
 
 
 __all__ = [SubdomainManager, ProviderFactory]

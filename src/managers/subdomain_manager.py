@@ -1,6 +1,6 @@
-from src.utils.logger import logger
-from src.utils.validators import extract_subdomain
-from src.providers.abstract import SubdomainProvider
+from ..utils.logger import logger
+from ..utils.validators import extract_subdomain
+from ..providers.abstract import SubdomainProvider
 
 
 class SubdomainManager:
